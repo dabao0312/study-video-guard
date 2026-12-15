@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "视频观看记录 · 观察版",
+  "version": "0.1.0",
+  "description": "记录网页视频的播放时长与来源。不上传、不截屏、不拦截，仅用于观察真实使用情况。",
+  "permissions": ["tabs", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "视频观看记录（今日）"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": false
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

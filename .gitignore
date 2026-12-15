@@ -1,0 +1,7 @@
+# 临时与本地产物
+.temp/
+*.log
+
+# 系统文件
+Thumbs.db
+desktop.ini

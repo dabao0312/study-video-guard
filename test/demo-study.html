@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>【全190集】【高中数学】高一数学必修一同步全集 2026新版 人教A版 新教材</title>
+<style>
+  body {
+    margin: 0; padding: 32px;
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #f7f6f2; color: #1f2421;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  p { font-size: 13px; color: #6b756f; margin: 0 0 20px; line-height: 1.7; max-width: 640px; }
+  .stage {
+    width: 640px; border-radius: 6px; overflow: hidden;
+    background: #12181a; border: 1px solid #e0dcd2;
+  }
+  video { display: block; width: 640px; height: 360px; }
+  .bar { display: flex; gap: 8px; margin-top: 14px; }
+  button {
+    padding: 7px 16px; font-size: 13px; font-family: inherit; cursor: pointer;
+    background: #efece4; border: 1px solid #e0dcd2; border-radius: 4px; color: #2b332e;
+  }
+  button:hover { background: #e8e4da; }
+  .note { margin-top: 18px; font-size: 12px; color: #8a938d; }
+</style>
+</head>
+<body>
+  <h1>高一数学同步课测试页</h1>
+  <p>这个页面用 canvas 实时生成视频流，不需要联网、不需要任何视频文件。用来验证扩展能否检测到"页面里有视频在播"。</p>
+
+  <div class="stage">
+    <video id="v" autoplay muted playsinline></video>
+  </div>
+
+  <div class="bar">
+    <button id="toggle">暂停</button>
+    <button id="reload">重新生成视频</button>
+  </div>
+
+  <div class="note" id="status">正在生成视频流…</div>
+
+  <canvas id="c" width="640" height="360" style="display:none"></canvas>
+
+<script>
+  const c = document.getElementById('c');
+  const ctx = c.getContext('2d');
+  const v = document.getElementById('v');
+  const status = document.getElementById('status');
+  const toggleBtn = document.getElementById('toggle');
+
+  let frame = 0;
+  let timer = null;
+  let stream = null;
+
+  function draw() {
+    frame++;
+    ctx.fillStyle = '#12181a';
+    ctx.fillRect(0, 0, 640, 360);
+
+    // 网格底纹
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < 640; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 360); ctx.stroke();
+    }
+    for (let y = 0; y < 360; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(640, y); ctx.stroke();
+    }
+
+    // 移动的方块
+    const x = 40 + ((frame * 4) % 500);
+    ctx.fillStyle = '#c08a4a';
+    ctx.fillRect(x, 140, 80, 100);
+
+    // 计数文字
+    ctx.fillStyle = '#e6e2da';
+    ctx.font = '600 26px "Microsoft YaHei", sans-serif';
+    ctx.fillText('第 ' + frame + ' 帧', 30, 56);
+    ctx.font = '14px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = '#8a938d';
+    ctx.fillText('本地生成 · 用于验证播放检测', 30, 82);
+  }
+
+  function startStream() {
+    if (timer) clearInterval(timer);
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+    }
+    draw();
+    timer = setInterval(draw, 40);
+    stream = c.captureStream(25);
+    v.srcObject = stream;
+    v.play().catch(() => {});
+    status.textContent = '视频流已生成，正在播放（扩展应能检测到）';
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    if (v.paused) {
+      v.play();
+      toggleBtn.textContent = '暂停';
+      status.textContent = '正在播放（扩展应能检测到）';
+    } else {
+      v.pause();
+      toggleBtn.textContent = '播放';
+      status.textContent = '已暂停（扩展应停止计时并结束本段记录）';
+    }
+  });
+
+  document.getElementById('reload').addEventListener('click', () => {
+    frame = 0;
+    startStream();
+    toggleBtn.textContent = '暂停';
+  });
+
+  startStream();
+</script>
+</body>
+</html>

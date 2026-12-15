@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>视频观看记录</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 392px;
+    max-height: 592px;
+    overflow-y: auto;
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    color: #1f2421;
+    background: #f7f6f2;
+  }
+  .hd {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 14px 16px 4px;
+  }
+  .hd-l { font-size: 13px; font-weight: 600; letter-spacing: 0.5px; color: #3c4a42; }
+  .hd-d { font-size: 11px; color: #8a938d; font-variant-numeric: tabular-nums; }
+  .total {
+    padding: 0 16px;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: #1f2421;
+    font-variant-numeric: tabular-nums;
+  }
+  .sub { padding: 2px 16px 12px; font-size: 11px; color: #8a938d; }
+
+  .ctl {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 16px 8px;
+    background: #f1eee6;
+    border-top: 1px solid #e6e3db;
+  }
+  .ctl-l { flex: 1; font-size: 12px; color: #3c4a42; font-weight: 600; letter-spacing: 0.3px; }
+  .sw {
+    padding: 4px 13px; font-size: 11px; border-radius: 11px;
+    border: 1px solid #cdd8c2; background: #e6eedd; color: #3f5837;
+    cursor: pointer; font-family: inherit;
+  }
+  .sw.off { background: #efece4; border-color: #e0dcd2; color: #8a938d; }
+  .ctl-note {
+    display: flex; align-items: center; gap: 6px;
+    padding: 0 16px 10px; font-size: 11px; color: #6b756f;
+    background: #f1eee6; cursor: pointer; border-bottom: 1px solid #e6e3db;
+  }
+  .ctl-note input { cursor: pointer; }
+
+  .sec { padding: 12px 16px; border-top: 1px solid #e6e3db; }
+  .sec:first-of-type { border-top: none; }
+  .sec-t {
+    font-size: 11px; font-weight: 600; color: #6b756f;
+    letter-spacing: 0.6px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .hint { font-weight: 400; color: #a5ada7; letter-spacing: 0; }
+
+  .bar { margin-bottom: 9px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-name { color: #2b332e; }
+  .bar-val { color: #6b756f; font-variant-numeric: tabular-nums; }
+  .bar-track { height: 5px; background: #eae7df; border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: #7d8f72; }
+  .bar-fill.fun { background: #c08a4a; }
+  .bar-fill.mixed { background: #6b8299; }
+  .bar-fill.other { background: #a9b0aa; }
+
+  .blk { padding: 7px 0; border-bottom: 1px solid #efede6; }
+  .blk:last-child { border-bottom: none; }
+  .blk-top { display: flex; align-items: baseline; gap: 6px; }
+  .blk-t { font-family: Consolas, monospace; font-size: 11px; color: #8a938d; }
+  .blk-badge {
+    font-size: 10px; padding: 0 5px; border-radius: 3px; line-height: 15px;
+    background: #f3e5d2; color: #7a5426;
+  }
+  .blk-badge.appeal { background: #e2ebdd; color: #4a5f42; }
+  .blk-title {
+    font-size: 12px; color: #1f2421; margin-top: 3px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .blk-reason { font-size: 11px; color: #8a938d; margin-top: 1px; }
+
+  .row {
+    display: flex; gap: 8px; padding: 7px 0;
+    border-bottom: 1px solid #efede6; cursor: pointer;
+  }
+  .row:last-child { border-bottom: none; }
+  .row:hover { background: #f0eee7; }
+  .row-t {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11px; color: #8a938d; white-space: nowrap; padding-top: 1px;
+  }
+  .row-m { flex: 1; min-width: 0; }
+  .row-title {
+    font-size: 12px; color: #1f2421; line-height: 1.35;
+    overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .row-meta { font-size: 11px; color: #8a938d; margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    display: inline-block; padding: 0 5px; border-radius: 3px;
+    background: #e8e5dc; color: #5c665f; font-size: 10px; line-height: 15px;
+  }
+  .tag.study { background: #e2ebdd; color: #4a5f42; }
+  .tag.fun { background: #f3e5d2; color: #7a5426; }
+  .tag.mixed { background: #e0e7ed; color: #41586e; }
+  .row-dur {
+    font-size: 12px; color: #2b332e; white-space: nowrap;
+    font-variant-numeric: tabular-nums; padding-top: 1px;
+  }
+
+  .empty { padding: 18px 16px; text-align: center; color: #8a938d; font-size: 12px; }
+
+  .ft {
+    position: sticky; bottom: 0;
+    display: flex; gap: 8px; padding: 10px 16px;
+    background: #f7f6f2; border-top: 1px solid #e6e3db;
+  }
+  button {
+    flex: 1; padding: 7px 0; font-size: 12px; cursor: pointer;
+    font-family: inherit; color: #2b332e;
+    background: #efece4; border: 1px solid #e0dcd2; border-radius: 4px;
+  }
+  button:hover { background: #e8e4da; }
+  .ft button:active { background: #dfdbd0; }
+</style>
+</head>
+<body>
+  <div class="hd">
+    <div class="hd-l">今日视频播放</div>
+    <div class="hd-d" id="date">—</div>
+  </div>
+  <div class="total" id="total">0<span>分钟</span></div>
+  <div class="sub" id="sub">只记录，不上传</div>
+
+  <div class="ctl">
+    <div class="ctl-l">娱乐内容自动暂停</div>
+    <button id="toggle-enforce" class="sw">已开启</button>
+  </div>
+  <label class="ctl-note">
+    <input type="checkbox" id="strict"> 严格模式：无法判断的内容也一并暂停
+  </label>
+
+  <div class="sec">
+    <div class="sec-t"><span>今日拦截</span><span class="hint" id="block-count">0 次</span></div>
+    <div id="blocks"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t"><span>按平台</span><span class="hint">按累计时长排序</span></div>
+    <div id="bars"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t"><span>观看明细</span><span class="hint">点击一行可复制</span></div>
+    <div id="list"></div>
+  </div>
+
+  <div class="ft">
+    <button id="copy">复制今日数据（CSV）</button>
+    <button id="refresh" style="flex:0 0 74px">刷新</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
