@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>测试番剧 · 娱乐内容演示（带广告小窗）</title>
+<style>
+  body {
+    margin: 0; padding: 28px;
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #f7f6f2; color: #1f2421;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  p { font-size: 13px; color: #6b756f; margin: 0 0 18px; max-width: 640px; line-height: 1.7; }
+  #main { display: block; width: 640px; height: 360px; background: #12181a; border-radius: 4px; }
+  #ad {
+    position: fixed; right: 26px; bottom: 26px;
+    width: 120px; height: 80px; background: #12181a;
+    border: 1px solid #4a4f52; border-radius: 3px;
+  }
+  .label { position: fixed; right: 26px; bottom: 112px; font-size: 11px; color: #8a938d; }
+</style>
+</head>
+<body>
+  <h1>主视频 + 广告小窗测试页</h1>
+  <p>主视频（大画面）与右下角广告小窗（小画面、时长短）同时播放。扩展应只监控主视频：标题含「番剧」→ 暂停主视频并提醒；广告小窗保持原样，不记录也不计时。</p>
+
+  <video id="main" autoplay muted playsinline></video>
+  <video id="ad" autoplay muted playsinline></video>
+  <div class="label">↑ 广告小窗（应被忽略）</div>
+
+  <canvas id="cm" width="640" height="360" style="display:none"></canvas>
+  <canvas id="ca" width="120" height="80" style="display:none"></canvas>
+
+<script>
+  function makeStream(canvasId, videoId, label, color) {
+    const c = document.getElementById(canvasId);
+    const ctx = c.getContext('2d');
+    const v = document.getElementById(videoId);
+    let f = 0;
+    setInterval(() => {
+      f++;
+      ctx.fillStyle = '#12181a';
+      ctx.fillRect(0, 0, c.width, c.height);
+      const x = 10 + ((f * 3) % (c.width - 50));
+      ctx.fillStyle = color;
+      ctx.fillRect(x, c.height * 0.35, 40, c.height * 0.3);
+      ctx.fillStyle = '#e6e2da';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(label + ' ' + f, 10, 24);
+    }, 40);
+    v.srcObject = c.captureStream(25);
+    v.play().catch(() => {});
+  }
+  makeStream('cm', 'main', '主视频', '#c08a4a');
+  makeStream('ca', 'ad', '广告', '#b5603c');
+</script>
+</body>
+</html>

@@ -278,21 +278,74 @@
     return out;
   }
 
-  function pauseAll() {
-    let list = [];
-    try { list = document.querySelectorAll('video'); } catch (e) { return; }
-    for (const v of list) {
-      try { if (!v.paused) v.pause(); } catch (e) { /* ignore */ }
+  /* ---------- 主视频识别 ----------
+     页面里可能同时有主视频、角落广告小窗、预览卡片视频。
+     只把「主视频」纳入监控：其余一律忽略——不记录、不判定、不暂停。 */
+
+  const MAIN_MIN_W = 200;
+  const MAIN_MIN_H = 150;
+  let blockedVideo = null; /* 最近一次被拦截暂停的主视频，申诉后恢复它 */
+
+  function pickMainVideo(vids) {
+    if (!vids || !vids.length) return null;
+
+    /* 画中画优先：脱离页面渲染，尺寸判断对它无效 */
+    try {
+      const pip = document.pictureInPictureElement;
+      if (pip && vids.indexOf(pip) >= 0) return pip;
+    } catch (e) { /* ignore */ }
+
+    /* 全屏中的视频优先 */
+    try {
+      const fs = document.fullscreenElement;
+      if (fs) {
+        for (const v of vids) {
+          if (v === fs || (fs.contains && fs.contains(v))) return v;
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    let best = null;
+    let bestScore = 0;
+    for (const v of vids) {
+      let rect = null;
+      try { rect = v.getBoundingClientRect(); } catch (e) { continue; }
+      /* 小于阈值的视频直接不当主视频：角落广告、预览小卡都在这一档 */
+      if (!rect || rect.width < MAIN_MIN_W || rect.height < MAIN_MIN_H) continue;
+
+      try {
+        const st = window.getComputedStyle(v);
+        if (st && (st.display === 'none' || st.visibility === 'hidden' ||
+          (st.opacity && Number(st.opacity) === 0))) continue;
+      } catch (e) { /* 无 computed style 时跳过该检查 */ }
+
+      /* 评分：面积为主，时长与声音是辅助信号 */
+      let score = rect.width * rect.height;
+      const dur = Number.isFinite(v.duration) ? v.duration : 0;
+      if (dur > 0 && dur < 45) score *= 0.25;   /* 很短的通常是贴片广告 */
+      else if (dur >= 60) score *= 1.5;         /* 完整课程或剧集通常较长 */
+      if (!v.muted) score *= 1.6;               /* 有声说明用户主动播放 */
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = v;
+      }
     }
+    return best;
+  }
+
+  function pauseMain(v) {
+    try { if (v && !v.paused) v.pause(); } catch (e) { /* ignore */ }
+    blockedVideo = v || null;
     try {
       if (document.fullscreenElement) document.exitFullscreen();
     } catch (e) { /* ignore */ }
   }
 
-  function resumeAll() {
-    let list = [];
-    try { list = document.querySelectorAll('video'); } catch (e) { return; }
-    for (const v of list) {
+  function resumeBlocked() {
+    const v = blockedVideo;
+    blockedVideo = null;
+    if (v) {
       try { v.play().catch(() => {}); } catch (e) { /* ignore */ }
     }
   }
@@ -463,7 +516,7 @@
         title: document.title, url: location.href, reason: reason
       });
       removePanel();
-      resumeAll();
+      resumeBlocked();
     });
 
     noBtn.addEventListener('click', () => { removePanel(); });
@@ -503,6 +556,10 @@
     if (!settings.enforce) return;
     if (isAllowed()) return;
 
+    /* 只监控主视频：在播的全是广告小窗时不判定 */
+    const main = pickMainVideo(activeVideos());
+    if (!main) return;
+
     const meta = getMeta();
     const info = {
       platform: platform,
@@ -526,7 +583,7 @@
     const isRepeat = blockedKeys.has(key);
     blockedKeys.add(key);
 
-    pauseAll();
+    pauseMain(main);
     showPanel(result.reason, platform + ' · ' + (document.title || '无标题').slice(0, 40));
 
     send({
@@ -541,16 +598,21 @@
     });
   }
 
-  /* 用户手动恢复播放时立刻再暂停，形成稳定拦截 */
+  /* 用户手动恢复播放时立刻再暂停，形成稳定拦截；只针对主视频 */
   document.addEventListener('play', (e) => {
+    if (!configReady) return;
     if (!settings.enforce) return;
     if (isAllowed()) return;
     const key = pageKey();
     if (!blockedKeys.has(key)) return;
+    /* 广告与其他小视频的播放不拦，按需求忽略 */
+    const main = pickMainVideo(activeVideos());
+    if (main !== e.target) return;
     const now = Date.now();
     if (now - lastGuardAt < GUARD_MS) return;
     lastGuardAt = now;
     try { e.target.pause(); } catch (err) { /* ignore */ }
+    blockedVideo = e.target;
     showPanel('根据设定，该内容已暂停', '如需继续，请点「这是学习内容」');
     send({
       type: 'retry', host: host, platform: platform,
@@ -587,10 +649,11 @@
     }
 
     const vids = activeVideos();
-    if (!vids.length) {
+    const main = vids.length ? pickMainVideo(vids) : null;
+    if (!main) {
+      /* 在播的只有广告或小窗视频：忽略，不记录也不判定 */
       if (sid) endSession();
       lastTs = 0;
-      maybeEnforce();
       return;
     }
 
@@ -619,8 +682,8 @@
       cat: meta.cat,
       title: document.title || '',
       url: location.href,
-      muted: !!vids[0].muted,
-      vdur: Number.isFinite(vids[0].duration) ? Math.round(vids[0].duration) : 0
+      muted: !!main.muted,
+      vdur: Number.isFinite(main.duration) ? Math.round(main.duration) : 0
     });
 
     maybeEnforce();

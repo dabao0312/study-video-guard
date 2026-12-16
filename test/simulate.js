@@ -16,8 +16,11 @@ class FakeDate extends RealDate {
 }
 
 const messages = [];
-// 初始给一个"存在但暂停"的 video，让 content.js 走正常启动路径
-let videos = [{ paused: true, ended: false, readyState: 3, currentTime: 0, muted: false, duration: 600 }];
+// 初始给一个「存在但暂停」的 video，让 content.js 走正常启动路径
+let videos = [{
+  paused: true, ended: false, readyState: 3, currentTime: 0, muted: false, duration: 600,
+  getBoundingClientRect: () => ({ width: 640, height: 360 })
+}];
 const timers = [];
 const docListeners = {};
 const winListeners = {};
@@ -65,7 +68,10 @@ tick();
 check('静止页面不上报', messages.length === 0, '收到 ' + messages.length + ' 条');
 
 /* 2. 开始播放 → 应产生一条 tick */
-videos = [{ paused: false, ended: false, readyState: 3, currentTime: 0, muted: false, duration: 600 }];
+videos = [{
+  paused: false, ended: false, readyState: 3, currentTime: 0, muted: false, duration: 600,
+  getBoundingClientRect: () => ({ width: 640, height: 360 })
+}];
 now += 5000;
 tick();
 const t1 = messages.filter((m) => m.type === 'tick');
@@ -115,6 +121,43 @@ now += 600000;
 tick();
 const t5 = messages.filter((m) => m.type === 'tick');
 check('超长间隔被限幅', t5[4] && t5[4].delta <= 90, 'delta=' + (t5[4] && t5[4].delta));
+
+/* 8. 广告小窗：不记录、不判定 */
+const tickBeforeAd = messages.filter((m) => m.type === 'tick').length;
+videos = [{
+  paused: false, ended: false, readyState: 3, currentTime: 5, muted: true, duration: 12,
+  getBoundingClientRect: () => ({ width: 100, height: 70 })
+}];
+now += 5000;
+tick();
+const tickAfterAd = messages.filter((m) => m.type === 'tick').length;
+check('广告小窗不上报', tickAfterAd === tickBeforeAd, '新增 ' + (tickAfterAd - tickBeforeAd) + ' 条 tick');
+
+/* 9. 主视频恢复后继续记录 */
+videos = [{
+  paused: false, ended: false, readyState: 3, currentTime: 30, muted: false, duration: 600,
+  getBoundingClientRect: () => ({ width: 640, height: 360 })
+}];
+now += 5000;
+tick();
+check('主视频恢复后继续记录',
+  messages.filter((m) => m.type === 'tick').length === tickAfterAd + 1, '未新增 tick');
+
+/* 10. 主视频与广告同时播放时取主视频 */
+videos = [
+  {
+    paused: false, ended: false, readyState: 3, currentTime: 40, muted: true, duration: 12,
+    getBoundingClientRect: () => ({ width: 100, height: 70 })
+  },
+  {
+    paused: false, ended: false, readyState: 3, currentTime: 40, muted: false, duration: 600,
+    getBoundingClientRect: () => ({ width: 640, height: 360 })
+  }
+];
+now += 5000;
+tick();
+const lastTick = messages.filter((m) => m.type === 'tick').pop();
+check('同时播放时只取主视频', lastTick && lastTick.muted === false, 'muted=' + (lastTick && lastTick.muted));
 
 /* ---------- 输出 ---------- */
 
