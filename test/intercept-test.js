@@ -11,7 +11,7 @@ const path = require('path');
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const EXT = path.resolve(__dirname, '..');
-const EXT_NAME = '视频观看记录 · 观察版';
+const EXT_NAME = '视频学习监督';
 const PORT = 9227;
 const PAGE_URL = 'http://127.0.0.1:8123/demo-fun.html';
 const profile = path.join(os.tmpdir(), 'vw-block-' + Date.now());

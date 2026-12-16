@@ -158,8 +158,8 @@ function render() {
 
   setBig(document.getElementById('total'), totalSec);
   document.getElementById('sub').textContent = segs.length
-    ? hosts.size + ' 个页面 · 只记录，不上传'
-    : '只记录，不上传';
+    ? hosts.size + ' 个页面 · 数据仅存本机，不上传'
+    : '数据仅存本机，不上传';
 
   const groups = new Map();
   for (const s of segs) {

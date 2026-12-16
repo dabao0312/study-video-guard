@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "视频观看记录 · 观察版",
-  "version": "0.1.0",
-  "description": "记录网页视频的播放时长与来源。不上传、不截屏、不拦截，仅用于观察真实使用情况。",
+  "name": "视频学习监督",
+  "version": "0.2.0",
+  "description": "记录网页视频的播放时长，识别疑似与学习无关的内容并自动暂停、弹窗说明理由。数据仅存本机，不上传、不截屏。",
   "permissions": ["tabs", "storage"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "视频观看记录（今日）"
+    "default_title": "视频学习监督（今日）"
   },
   "content_scripts": [
     {
